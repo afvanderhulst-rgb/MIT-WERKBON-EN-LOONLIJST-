@@ -307,7 +307,7 @@ table.st .ac{display:flex;gap:6px;flex-wrap:wrap;align-items:center}table.st sel
    <div id="pxR" class="mu" style="margin-top:6px"></div><div id="pxL" style="margin-top:8px"></div></div>
   <h2 class="sh">App-instellingen voor iedereen</h2>
   <div class="card"><b>Bewaartermijn op de telefoons</b><p class="mu">Hoe lang verstuurde werkbonnen (met foto's en bijlagen) op de telefoons van de monteurs blijven staan. Daarna verwijdert de app ze vanzelf van het toestel, maar alleen als ze in het archief van het account van de monteur staan (vanaf v147). In dat archief blijven ze altijd bewaard; de monteur haalt ze terug via Instellingen &gt; Account &gt; Archief. Bonnen die nog niet verstuurd zijn blijven altijd staan. Geldt voor iedereen; monteurs kunnen het niet zelf wijzigen.</p>
-   <div class="tools" style="margin:0"><select id="kpSel" style="padding:9px;border:1px solid var(--bd);border-radius:8px;font:inherit"><option value="0">Altijd bewaren (oneindig)</option><option value="90">3 maanden</option><option value="182">6 maanden</option><option value="365">1 jaar</option><option value="730">2 jaar</option><option value="1825">5 jaar</option><option value="2555">7 jaar</option></select><button class="btn pr" id="kpSave" type="button">Opslaan</button></div>
+   <div class="tools" style="margin:0"><select id="kpSel" style="padding:9px;border:1px solid var(--bd);border-radius:8px;font:inherit"><option value="0">Altijd bewaren (oneindig)</option><option value="90">3 maanden</option><option value="182">6 maanden</option><option value="365">1 jaar (standaard)</option><option value="730">2 jaar</option><option value="1825">5 jaar</option><option value="2555">7 jaar</option></select><button class="btn pr" id="kpSave" type="button">Opslaan</button></div>
    <div id="kpRes" class="mu" style="margin-top:8px"></div></div>
   <div class="card"><b>Werkbonnen naar kantoor</b><p class="mu">Standaard gaat elke werkbon die een monteur vanuit de app verstuurt naar het adres hieronder. De monteur ziet het adres, maar kan het niet wijzigen (de server dwingt het ook af). Alleen als je hieronder "Vrijgeven" aanzet, mag de monteur zelf een adres kiezen (alleen op @mit-installatietechniek.com). CC staat standaard uit; zet het hieronder aan als monteurs extra adressen in CC mogen zetten. De monteur krijgt zelf geen kopie.</p>
    <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="kvChk" style="width:20px;height:20px"> Vrijgeven: monteur mag het adres zelf kiezen</label>
@@ -718,7 +718,7 @@ async function instBadges(){if(KP||!db||!$('ilist'))return;var o={},pre=0;
  try{var d=await db.collection('instellingen').doc('app').get();o=d.exists?(d.data()||{}):{}}catch(e){return}
  try{pre=(await db.collection('monteurs').where('vooraf','==',true).get()).size}catch(e){}
  var bk=Object.keys(BLOCK||{}),nB=bk.filter(function(k){return BLOCK[k]&&BLOCK[k].volledig}).length,nI=bk.length-nB,nT=Object.keys(TOE||{}).length,nK=Object.keys(KANT||{}).length,
-  ta=Array.isArray(o.testAcc)?o.testAcc.length:0,px=Array.isArray(o.planExtra)?o.planExtra.length:0,ul=o.kantoorUitlog==null?5:+o.kantoorUitlog||0,kv=+o.bewaar||0;
+  ta=Array.isArray(o.testAcc)?o.testAcc.length:0,px=Array.isArray(o.planExtra)?o.planExtra.length:0,ul=o.kantoorUitlog==null?5:+o.kantoorUitlog||0,kv=o.bewaar==null?365:+o.bewaar||0;
  var kpt='';try{var op=$('kpSel')&&$('kpSel').querySelector('option[value="'+kv+'"]');kpt=op?op.textContent:''}catch(e){}
  var M=[['Toegang intrekken',(nB?nB+' geblokkeerd':'niemand geblokkeerd')+(nI?' · '+nI+' klanten ingetrokken':''),nB?'o':'x'],
   ['Externe gebruikers',nT?nT+(nT===1?' adres':' adressen'):'geen',nT?'':'x'],["Kantoor-collega's",nK?nK+(nK===1?' collega':' collega\'s'):'geen',nK?'':'x'],
@@ -2047,7 +2047,7 @@ $('taB').onclick=async function(){var b=this,em=String($('taM').value||'').trim(
  catch(e){r.innerHTML='<span class="er">Niet gelukt: '+ee(err(e))+'</span>'}b.disabled=false};
 /* ---------- bewaartermijn ---------- */
 function kpName(d){var o=$('kpSel').querySelector('option[value="'+d+'"]');return o?o.textContent:d+' dagen'}
-async function loadKeep(){try{var d=await db.collection('instellingen').doc('app').get(),o=d.exists?(d.data()||{}):{},v=o.bewaar==null?0:+o.bewaar;
+async function loadKeep(){try{var d=await db.collection('instellingen').doc('app').get(),o=d.exists?(d.data()||{}):{},v=o.bewaar==null?365:+o.bewaar; // v270: niet ingesteld = 1 jaar
  if(!$('kpSel').querySelector('option[value="'+v+'"]')){var op=document.createElement('option');op.value=v;op.textContent=v+' dagen';$('kpSel').appendChild(op)}
  TESTACC=Array.isArray(o.testAcc)?o.testAcc.map(function(x){return String(x).toLowerCase()}):[];taDraw();PLANX=Array.isArray(o.planExtra)?o.planExtra.map(function(x){return String(x).toLowerCase()}):[];pxDraw();
  $('kvChk').checked=o.kantoorVrij===true;$('kvCc').checked=o.ccAan===true;$('kvAdr').value=o.kantoorAdres||'storingen@mit-installatietechniek.com';$('kvRes').textContent=(o.kantoorVrij===true?'Nu: vrijgegeven (monteur kiest zelf het adres).':'Nu: alle werkbonnen gaan naar '+(o.kantoorAdres||'storingen@mit-installatietechniek.com')+'.')+(o.ccAan===true?' CC: aan.':' CC: uit.');
@@ -2058,7 +2058,7 @@ async function loadKeep(){try{var d=await db.collection('instellingen').doc('app
  $('afChk').checked=o.afzenderStreng!==false;$('afRes').textContent=o.afzenderStreng!==false?'Nu: streng (standaard).':'Nu: uit. Alleen aantoonbaar vervalste mail wordt geweigerd.';
  var ku=o.kantoorUitlog==null?5:+o.kantoorUitlog||0;$('kuU').value=String(ku).replace('.',',');$('kuRes').textContent=ku?'Nu: na '+String(ku).replace('.',',')+' uur uitloggen'+(o.kantoorUitlog==null?' (standaard)':'')+'.':'Nu: nooit automatisch uitloggen.';
  $('kmChk').checked=!!o.klantMat;$('kmRes').textContent=o.klantMat?'Nu: klant ziet de materialen.':'Nu: klant ziet géén materialen (standaard).';
- $('kpSel').value=String(v);$('kpRes').textContent=d.exists?'Nu: '+kpName(v)+(o.t?' (gewijzigd '+new Date(o.t).toLocaleString('nl-NL')+')':''):'Nog niet ingesteld: de telefoons bewaren alles (oneindig).'}
+ $('kpSel').value=String(v);$('kpRes').textContent=d.exists?'Nu: '+kpName(v)+(o.t?' (gewijzigd '+new Date(o.t).toLocaleString('nl-NL')+')':''):'Nog niet ingesteld: standaard 1 jaar.'}
  catch(e){$('kpRes').textContent='Kon de bewaartermijn niet lezen: '+err(e)+' (zijn de nieuwe Firestore-regels gepubliceerd?)'}}
 $('kpSave').onclick=async function(){var v=+$('kpSel').value,b=this;b.disabled=true;
  try{await instSet({bewaar:v,t:Date.now(),door:auth.currentUser.email},{merge:true});$('kpRes').textContent='Opgeslagen: '+kpName(v)+'. De telefoons nemen dit over zodra ze online zijn.'}
