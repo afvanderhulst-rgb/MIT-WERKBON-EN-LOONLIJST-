@@ -1,0 +1,121 @@
+MIT Werkbon - INSTALLATIE EN BEHEER (actuele handleiding, v213)
+Kort en actueel. Wat er per versie veranderde (en oude uitleg) staat in WIJZIGINGEN.txt.
+
+1. ADRESSEN
+- App voor monteurs:      https://mit-werkbon.web.app
+- Kantoor-app:            https://mit-kantoor.web.app   (planning, agenda, rooster, bonnen klaarzetten, zoeken, aandacht)
+- Beheer:                 https://mit-beheer.web.app  (eigen app, te installeren; ook nog op mit-werkbon.web.app/beheer.html)
+- Code:                   GitHub, repository loonlijst-werbon (map met index.html bovenin)
+- Firebase-project:       backup-loonlijst-werkbon-mit (Firestore europe-west4, servercode europe-west1)
+- Overzicht van alle sites met knop Kopiëren: beheer > Info > Websites.
+
+2. MAILADRESSEN VAN DE APP (via Cloudflare naar de server)
+- <monteur>@mit-werkbon.com : werkbon-PDF klaarzetten voor die monteur (bijlagen gaan mee).
+- agenda@mit-werkbon.com    : agenda-PDF van de planner, komt in de planning van de monteurs.
+- rooster@mit-werkbon.com   : storingsrooster-PDF, wordt meteen gepubliceerd.
+- noreply@mit-werkbon.com   : afzender van mails van de app (via Brevo).
+Alleen mail van kantoor-collega's en de beheerder wordt aangenomen; de server controleert DMARC/DKIM/SPF.
+
+3. INSTALLEREN OP DE TELEFOON
+- Android: open het adres in Chrome > drie puntjes > "App installeren". Kantoor-app op dezelfde manier.
+- iPhone: open in Safari > Deel-knop > "Zet op beginscherm" (nodig voor meldingen, iOS 16.4 of nieuwer).
+- Eerste keer: account maken met e-mailadres en eigen wachtwoord, e-mail bevestigen via de link.
+  Toegestaan: @mit-installatietechniek.com, de beheerder, en adressen die in beheer > Toegang zijn toegelaten.
+- Meldingen aanzetten: tandwieltje > Meldingen > Aanzetten (en Testmelding).
+- Kantoor-collega zonder werkbon-app: eerst toegang geven (kantoor-app > tandwiel > Toegang), dan maakt hij op
+  mit-kantoor.web.app zelf een account aan ("Nog geen account? Account aanmaken") en bevestigt zijn e-mailadres.
+  Wachtwoord vergeten: link op het inlogscherm.
+- Daarna werkt de app ook offline; bonnen staan op het toestel en online in het account (archief + back-ups).
+
+4. HOE EEN UPDATE ONLINE KOMT (automatisch via GitHub)
+Elke wijziging die op GitHub in de map komt, wordt vanzelf gepubliceerd door drie workflows (tabblad Actions):
+- "App naar Firebase Hosting"      : bouwt de app (node build.mjs) en zet mit-werkbon en mit-kantoor online.
+- "Servercode naar Firebase"       : de map functions (mail, meldingen, inlezen agenda/rooster, opruimen).
+- "Firestore-regels naar Firebase" : test eerst de regels (tests/firestore-regels.test.mjs in een emulator);
+                                     alleen als alle tests slagen worden ze gepubliceerd.
+Groen vinkje = online. Rood = klik erop en lees de laatste regels; de vorige versie blijft dan gewoon draaien.
+- Na een wijziging in de app: versienummer in sw.js ophogen (nu mit-werkbon-v269, volgende v270 enz.), dan halen
+  telefoons de nieuwe versie vanzelf op. Het versienummer in index.html (APPV) gelijk houden.
+- firebase-config.js nooit vervangen door een oude kopie (bevat de echte instellingen van het project).
+
+5. GEHEIMEN (NOOIT IN EEN BESTAND OF OP GITHUB)
+- FIREBASE_SERVICE_ACCOUNT : GitHub > Settings > Secrets and variables > Actions (JSON-sleutel van github-deploy).
+- VAPID_PRIVATE_KEY, BREVO_API_KEY : geheimen in Google (Secret Manager). Wijzigen kan alleen met
+  "firebase functions:secrets:set <NAAM>" (computer of shell.cloud.google.com), daarna in Actions
+  "Servercode naar Firebase" > Run workflow.
+- Het Cloudflare Worker-script bevat een geheime sleutel; de reCAPTCHA-geheime sleutel niet delen.
+- Sleutel uitgelekt? Google Cloud > IAM > Serviceaccounts > github-deploy > Sleutels: verwijderen, nieuwe maken,
+  opnieuw in GitHub zetten.
+
+6. EENMALIG NOG TE DOEN (beheerder)
+- KLAAR (24-11-2026): Firebase > Authentication > Authorized domains bevat mit-werkbon.web.app en mit-kantoor.web.app.
+- KLAAR (24-11-2026): reCAPTCHA-sleutel van MIT Werkbon heeft mit-werkbon.web.app en mit-kantoor.web.app.
+- Beheer-app (v262, 08-12-2026): mit-beheer.web.app toevoegen bij Firebase > Authentication > Settings > Authorized domains
+  én bij de reCAPTCHA-sleutel van MIT Werkbon (Domains; de bestaande sleutel bewerken, geen nieuwe maken).
+- App Check: na 1-2 weken met bijna alles "verified" bij APIs op Enforce zetten (Firebase console > App Check).
+  Wie nog niet klaar is: beheer > Systeem.
+- KLAAR (24-11-2026): serviceaccount github-deploy heeft geen rol Eigenaar meer, alleen de rollen om te publiceren
+  (lijst: "MINDER RECHTEN VOOR HET SERVICEACCOUNT" in WIJZIGINGEN.txt). Publicatie rood met "permission"? De melding
+  noemt welke rol mist: voeg die toe bij github-deploy in Google Cloud > IAM.
+- KLAAR (24-11-2026, volgens de beheerder): oude inbound-webhook in Brevo weg. Brevo zelf blijft nodig om te versturen.
+- DKIM en DMARC voor mit-installatietechniek.com: kan nu niet (ICT). Gevolg: de server controleert mail naar <monteur>@,
+  agenda@ en rooster@ via SPF; dat werkt. Wordt een echte mail van kantoor toch geweigerd (de afzender krijgt een mail met de
+  reden), gebruik dan de kantoor-app, of zet in beheer > Instellingen de strenge afzendercontrole tijdelijk uit.
+- KLAAR (24-11-2026): Google Cloud Billing: budget met mail bij 50% en 100%.
+
+7. DAGELIJKS BEHEER
+- Beheer > Toegang: externe adressen toelaten, kantoor-collega's, blokkeren (hele app of één persoon).
+- Nieuwe monteur: beheer > Instellingen > Monteur vooraf aanmelden (naam + e-mail). Kantoor kan dan al zijn agenda inlezen en
+  bonnen klaarzetten; na zijn registratie en bevestiging van het e-mailadres komt alles vanzelf in zijn app.
+  Kan ook in de kantoor-app > tandwiel (alleen MIT-adressen). Daar ook "Monteur uit dienst" (blokkeren, planning opruimen).
+- Demo geven: beheer > Instellingen > Testaccounts. Mails van een testaccount gaan naar dat account zelf ([TEST]).
+- Werkbonnen gaan standaard altijd naar storingen@mit-installatietechniek.com (monteur kan het niet wijzigen, CC uit).
+- De storingsdienstlijst gaat altijd naar hetzelfde kantooradres (zonder CC). De monteur krijgt van geen enkele mail een kopie.
+  Adres wijzigen, vrijgeven of CC aanzetten: beheer > Instellingen > Werkbonnen naar kantoor.
+- Planning van kantoor: alleen @mit-installatietechniek.com, vooraf aangemelde monteurs en testaccounts; een ander adres
+  (bijv. zzp'er) toevoegen bij beheer > Instellingen > "Wie staat er in de planning van kantoor?".
+- Beheer > Instellingen: kantooradres, meldingen, saldo verlof/ADV, afzendercontrole, automatisch uitloggen van de
+  kantoor-app (standaard na 5 uur, 0 = nooit) enz. (alles in het logboek).
+- Beheer > Instellingen en Systeem: elke kaart klapt open/dicht door op de titel te klikken (of Alles uitvouwen).
+- Beheer > Systeem: foutenlogboek, App Check-status, Logboek beheer (wie deed wat, 2 jaar bewaard).
+- Back-ups: elke monteur heeft online back-ups (laatste 7) en een archief van alle bonnen; downloaden via beheer.
+- Kantoor-app:
+  * Bonnen klaarzetten (slepen of mailen naar <monteur>@mit-werkbon.com). Intrekken = 30 dagen terug te zetten.
+  * Planning en Agenda: status per bon, gewerkte tijden en reistijd, PDF van de verstuurde werkbon.
+    Bovenaan met vinkjes kiezen welke monteurs je ziet (één, een paar of alle).
+    Oranje met dubbele rand = werkbon die de monteur zelf maakt en nog niet heeft verstuurd (bezig).
+  * Zoeken: op werkbon-/projectnummer (alle jaren), klant, adres, plaats, telefoon, monteur of datum;
+    kies laatste 2 maanden / laatste jaar / alle jaren.
+  * Archief downloaden (onder Zoeken): ZIP per maand of jaar met alle verstuurde werkbon-PDF's + overzicht.csv.
+  * Aandacht: correcties, open en niet-gereed bonnen, ontbrekende gegevens, mails die niet aankwamen. Per monteur
+    gegroepeerd; ✓ = afgehandeld, of "Alles afhandelen" per monteur.
+  * Dashboard: tegels (klik = naar die lijst), ook hoeveel weeklijsten van de week binnen zijn.
+  * Planning: agenda-afspraak verzetten door te slepen of via het venster (Verzetten); de monteur krijgt een melding.
+    Per monteur de uren van de week: gewerkt (volgens de werkbonnen) en gepland (volgens de agenda).
+  * Weeklijsten: per week wie zijn weeklijst/storingsdienstlijst heeft verstuurd, met de PDF; "Herinnering sturen" stuurt de monteur een melding.
+  * Zoeken > Overzicht naar Excel: werkbonnen van een week, maand of jaar met uren, per werkdag en per monteur.
+  * Correctie vragen: bon terug naar de monteur met reden; hij krijgt een melding en verstuurt opnieuw.
+  * Rooster: storingsrooster inlezen/publiceren (of mailen naar rooster@).
+- Verstuurde werkbon-PDF's worden 7 jaar bewaard, daarna automatisch opgeruimd.
+
+8. VOOR DE MONTEUR (kort)
+- Nieuwe bon, of overnemen uit Klaargezet / Mijn planning. Alles wordt vanzelf bewaard (ook een half ingevulde bon).
+- Tabblad Werk: ja/nee-vragen verplicht; foto's en PDF's toevoegen met een omschrijving per foto.
+- Afronden: handtekeningen, dan Versturen naar kantoor (gaat via de server; zonder internet in de wachtrij)
+  en eventueel naar de klant (antwoorden van de klant gaan naar kantoor). Geen materiaal? De app vraagt of dat klopt.
+- Onderaan de bon: "Geschiedenis van deze bon". Verwijderd? 30 dagen in de Prullenbak (onderaan Mijn bonnen).
+- Snelkoppelingen: houd het app-icoon ingedrukt > Nieuwe werkbon / Mijn planning / Weeklijst.
+- Foto's uit de galerij: Delen > MIT Werkbon > kies de bon (of nieuwe werkbon); ze komen bij Aanvullend rapport.
+- Mijn planning werkt ook zonder internet (laatst opgehaalde planning, met melding); bijwerken gaat vanzelf.
+- Weeklijst: uren uit de bonnen, controle op 40 uur, versturen naar de leidinggevende.
+- Handleiding voor monteurs: handleiding.pdf (tandwieltje > Info) en de filmpjes.
+
+9. PROBLEMEN
+- "Geen toegang": e-mail bevestigd? Adres toegelaten? Is de laatste run van "Firestore-regels naar Firebase" groen?
+- Nieuwe versie komt niet: app helemaal sluiten en opnieuw openen; sw.js-versie opgehoogd?
+- Geen melding op de telefoon bij een nieuwe/gewijzigde agenda: kijk na het inlezen in de kantoor-app wat er onder
+  "Melding op de telefoon" staat. Planning uit? beheer > Instellingen > Planning aanzetten. Meldingen niet aan? Op de
+  telefoon: tandwieltje > Meldingen > Aanzetten > Testmelding. Komt de testmelding ook niet: Android-instellingen >
+  Apps > Chrome/MIT Werkbon > Meldingen aan.
+- Mail niet aangekomen: kantoor-app > Aandacht > Mail, en beheer > Systeem > Foutenlogboek.
+- Workflow rood met "permission": de melding noemt welke rol mist; voeg die toe bij github-deploy in Google Cloud IAM.
